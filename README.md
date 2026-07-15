@@ -17,6 +17,7 @@ Designed for a tall secondary display, with large at-a-glance CPU, GPU, and RAM 
 - Local-only Flask server
 - CoolerControl metrics integration
 
+![HAL Dashboard running on a HYTE Y70 Touch](docs/hal-dashboard.jpg)
 ## Credits
 
 Created by **Dwayne “Barney” Ward & StM**.
