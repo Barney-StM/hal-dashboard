@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAL 9000 System Monitor</title>
+
+<style>
+:root {
+    --bg: #030303;
+    --panel: #0a0a0a;
+    --text: #eeeeee;
+    --muted: #888888;
+    --hal-red: #d00000;
+    --hal-glow: rgba(255, 0, 0, 0.65);
+    --amber: #ff9d00;
+    --critical: #ff0000;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+    padding: 34px 28px;
+}
+
+.dashboard {
+    width: 100%;
+    max-width: 1000px;
+    margin: auto;
+}
+
+.eye-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 12px 0 34px;
+}
+
+.eye {
+    width: 190px;
+    height: 190px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle,
+            #fff 0 3%,
+            #ffd5a0 4%,
+            #ff5500 9%,
+            #e00000 22%,
+            #650000 45%,
+            #130000 68%,
+            #000 72%);
+    box-shadow:
+        0 0 18px var(--hal-glow),
+        0 0 48px rgba(255, 0, 0, 0.35);
+    border: 8px solid #171717;
+}
+
+.title {
+    text-align: center;
+    font-size: 2.2rem;
+    letter-spacing: 0.35em;
+    margin-bottom: 34px;
+}
+
+.panel {
+    background: var(--panel);
+    border: 2px solid #292929;
+    border-left: 8px solid var(--hal-red);
+    border-radius: 8px;
+    margin: 22px 0;
+    padding: 28px;
+    transition:
+        border-color 0.4s,
+        box-shadow 0.4s,
+        transform 0.4s;
+}
+
+.panel.warning {
+    border-color: var(--amber);
+    border-left-color: var(--amber);
+    box-shadow: 0 0 26px rgba(255, 157, 0, 0.35);
+}
+
+.panel.critical {
+    border-color: var(--critical);
+    border-left-color: var(--critical);
+    box-shadow: 0 0 42px rgba(255, 0, 0, 0.8);
+    transform: scale(1.025);
+    animation: criticalPulse 1.5s infinite;
+}
+
+@keyframes criticalPulse {
+    0%, 100% {
+        box-shadow: 0 0 24px rgba(255, 0, 0, 0.45);
+    }
+    50% {
+        box-shadow: 0 0 58px rgba(255, 0, 0, 0.95);
+    }
+}
+
+.panel-title {
+    color: var(--muted);
+    font-size: 1.5rem;
+    letter-spacing: 0.3em;
+}
+
+.primary-value {
+    font-size: 5.5rem;
+    font-weight: 700;
+    line-height: 1;
+    margin: 20px 0;
+}
+
+.secondary {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    font-size: 1.7rem;
+    color: #bbbbbb;
+}
+
+.status {
+    text-align: center;
+    margin-top: 42px;
+    font-size: 1.8rem;
+    letter-spacing: 0.3em;
+    color: #aaaaaa;
+}
+
+.status.warning {
+    color: var(--amber);
+}
+
+.status.critical {
+    color: var(--critical);
+    font-size: 2.2rem;
+}
+
+.error {
+    color: var(--critical);
+}
+.clock {
+    text-align: center;
+    margin-top: 60px;
+    font-size: 3rem;
+    letter-spacing: 0.15em;
+    color: var(--text);
+}
+body.flash-warning {
+    animation: warningFlash 5s ease-out;
+}
+
+@keyframes warningFlash {
+    0%, 35% {
+        background: #b86f00;
+    }
+
+    100% {
+        background: var(--bg);
+    }
+}
+body.flash-critical {
+    animation: criticalFlash 10s ease-out;
+}
+
+@keyframes criticalFlash {
+    0%, 25%, 50% {
+        background: #d00000;
+    }
+
+    12%, 37% {
+        background: #240000;
+    }
+
+    100% {
+        background: var(--bg);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <div class="eye-wrap">
+        <div class="eye"></div>
+    </div>
+
+    <div class="title">HAL 9000</div>
+
+    <section class="panel" id="cpu-panel">
+        <div class="panel-title">CPU</div>
+        <div class="primary-value" id="cpu-temp">--°C</div>
+        <div class="secondary">
+            <span>LOAD</span>
+            <span id="cpu-load">--%</span>
+        </div>
+    </section>
+
+    <section class="panel" id="gpu-panel">
+        <div class="panel-title">GPU</div>
+        <div class="primary-value" id="gpu-temp">--°C</div>
+        <div class="secondary">
+            <span>LOAD <strong id="gpu-load">--%</strong></span>
+            <span>POWER <strong id="gpu-power">-- W</strong></span>
+        </div>
+    </section>
+
+    <section class="panel" id="memory-panel">
+        <div class="panel-title">RAM</div>
+        <div class="primary-value" id="memory-percent">--%</div>
+        <div class="secondary">
+            <span id="memory-usage">-- / -- GB</span>
+            <span id="dimm-temps">DIMM --° / --°</span>
+        </div>
+    </section>
+
+    <div class="status" id="system-status">
+        INITIALIZING
+    </div>
+    <div class="clock" id="clock">--:--:--</div>
+
+</div>
+
+<script>
+const thresholds = {
+    cpu: {
+        warning: 80,
+        critical: 85
+    },
+    gpu: {
+        warning: 80,
+        critical: 95
+    },
+    memory: {
+        warning: 80,
+        critical: 95
+    }
+};
+
+function stateFor(value, limits) {
+    if (value >= limits.critical) return "critical";
+    if (value >= limits.warning) return "warning";
+    return "normal";
+}
+
+function applyState(panel, state) {
+    panel.classList.remove("warning", "critical");
+
+    if (state !== "normal") {
+        panel.classList.add(state);
+    }
+}
+
+let previousSystemState = "normal";
+
+function flashForState(state) {
+    if (state === previousSystemState) {
+        return;
+    }
+
+    document.body.classList.remove(
+        "flash-warning",
+        "flash-critical"
+    );
+
+    void document.body.offsetWidth;
+
+    if (state === "warning") {
+        document.body.classList.add("flash-warning");
+    }
+    if (state === "critical") {
+    document.body.classList.add("flash-critical");
+}
+
+    previousSystemState = state;
+}
+async function updateDashboard() {
+    const status = document.getElementById("system-status");
+
+    try {
+        const response = await fetch("/api/status");
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        document.getElementById("cpu-temp").textContent =
+            `${data.cpu.temp_c.toFixed(1)}°C`;
+
+        document.getElementById("cpu-load").textContent =
+            `${data.cpu.load_percent.toFixed(0)}%`;
+
+        document.getElementById("gpu-temp").textContent =
+            `${data.gpu.temp_c.toFixed(1)}°C`;
+
+        document.getElementById("gpu-load").textContent =
+            `${data.gpu.load_percent.toFixed(0)}%`;
+
+        document.getElementById("gpu-power").textContent =
+            `${data.gpu.power_w.toFixed(0)} W`;
+
+        document.getElementById("memory-percent").textContent =
+            `${data.memory.percent.toFixed(0)}%`;
+
+        document.getElementById("memory-usage").textContent =
+            `${data.memory.used_gb.toFixed(1)} / ${data.memory.total_gb.toFixed(1)} GB`;
+
+        const dimmTemps = data.ram_temps_c
+            .map(value => `${value.toFixed(1)}°`)
+            .join("/");
+
+        document.getElementById("dimm-temps").textContent =
+            dimmTemps;
+
+        const cpuState = stateFor(
+            data.cpu.temp_c,
+            thresholds.cpu
+        );
+
+        const gpuState = stateFor(
+            data.gpu.temp_c,
+            thresholds.gpu
+        );
+
+        const memoryState = stateFor(
+            data.memory.percent,
+            thresholds.memory
+        );
+
+        applyState(
+            document.getElementById("cpu-panel"),
+            cpuState
+        );
+
+        applyState(
+            document.getElementById("gpu-panel"),
+            gpuState
+        );
+
+        applyState(
+            document.getElementById("memory-panel"),
+            memoryState
+        );
+
+        const states = [
+            cpuState,
+            gpuState,
+            memoryState
+        ];
+        let systemState = "normal";
+
+        if (states.includes("critical")) {
+            systemState = "critical";
+        }
+        else if (states.includes("warning")) {
+            systemState = "warning";
+        }
+
+        flashForState(systemState);
+
+        status.classList.remove(
+            "warning",
+            "critical",
+            "error"
+        );
+
+        if (states.includes("critical")) {
+            status.textContent = "SYSTEM CRITICAL";
+            status.classList.add("critical");
+        }
+        else if (states.includes("warning")) {
+            status.textContent = "SYSTEM WARNING";
+            status.classList.add("warning");
+        }
+        else {
+            status.textContent = "SYSTEM NOMINAL";
+        }
+    }
+    catch (error) {
+        status.textContent = "TELEMETRY OFFLINE";
+        status.classList.add("error");
+        console.error(error);
+    }
+}
+
+updateDashboard();
+setInterval(updateDashboard, 2000);
+function updateClock() {
+    const now = new Date();
+
+    document.getElementById("clock").textContent =
+        now.toLocaleTimeString([], {
+            hour: "numeric",
+            minute: "2-digit",
+            second: "2-digit"
+        });
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+</script>
+
+</body>
+</html>
